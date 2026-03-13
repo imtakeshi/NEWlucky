@@ -250,6 +250,20 @@
         logLines,
       }) {
         const [statusReady, setStatusReady] = useState(false);
+        const [ping, setPing] = useState(34);
+
+        useEffect(() => {
+          const interval = setInterval(() => {
+            setPing((prev) => {
+              const delta = Math.round((Math.random() - 0.5) * 8);
+              let next = prev + delta;
+              if (next < 22) next = 22;
+              if (next > 85) next = 85;
+              return next;
+            });
+          }, 1800);
+          return () => clearInterval(interval);
+        }, []);
 
         useEffect(() => {
           const id = setTimeout(() => setStatusReady(true), 5500);
@@ -260,6 +274,21 @@
           currentCoef != null ? currentCoef.toFixed(2) + "x" : "--";
         const coefClass =
           currentCoef != null ? getCoefClass(currentCoef) : "coef-empty";
+
+        let signalLabel = "Нет сигнала";
+        let confidence = 20;
+        if (currentCoef != null) {
+          if (currentCoef < 2) {
+            signalLabel = "Conservative";
+            confidence = 55;
+          } else if (currentCoef < 10) {
+            signalLabel = "Normal";
+            confidence = 72;
+          } else {
+            signalLabel = "High‑Risk";
+            confidence = 38;
+          }
+        }
 
         return (
           <div className="full-screen center main-background">
@@ -279,6 +308,12 @@
                 </div>
                 <StatusPill ready={statusReady} />
               </header>
+              <div className="server-strip">
+                <span className="server-name">Сервер: LuckyJet-EU</span>
+                <span className="server-meta">
+                  Пинг: <span className="server-ping">{ping} ms</span>
+                </span>
+              </div>
 
               <main className="card-body analyzer-body">
                 <div className="display-wrapper">
@@ -287,6 +322,16 @@
                   </div>
                   <div className="display-caption">
                     Текущий «предсказанный» коэффициент
+                  </div>
+                  <div className="signal-row">
+                    <span className="signal-label">{signalLabel}</span>
+                    <div className="confidence-bar">
+                      <div
+                        className="confidence-fill"
+                        style={{ width: confidence + "%" }}
+                      />
+                    </div>
+                    <span className="confidence-value">{confidence}%</span>
                   </div>
                 </div>
 
@@ -428,6 +473,9 @@
           if (isAnalyzing) return;
           setIsAnalyzing(true);
           addLog("Запуск анализа текущей сессии Lucky Jet...");
+          if (userProfile && userProfile.badgeClass === "profile-admin") {
+            addLog("DEBUG: Сбор телеметрии (latency, seed, окно истории)...");
+          }
           const duration = 3500;
           setTimeout(() => {
             setQueue((prev) => {
